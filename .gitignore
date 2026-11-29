@@ -51,3 +51,7 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .venv/
+
+RaspberryPi/ros2_ws/build/
+RaspberryPi/ros2_ws/install/
+RaspberryPi/ros2_ws/log/
