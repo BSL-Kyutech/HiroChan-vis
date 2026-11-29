@@ -55,3 +55,5 @@ __pycache__/
 RaspberryPi/ros2_ws/build/
 RaspberryPi/ros2_ws/install/
 RaspberryPi/ros2_ws/log/
+
+*.csv
