@@ -11,14 +11,15 @@ class BagRecorderNode(Node):
     def __init__(self):
         super().__init__('bag_recorder_node')
         self.record_proc = None
-        self.bag_dir = os.path.expanduser('~/tactile_bags')
+        default_dir = os.path.expanduser('~/tactile_bags')
+        self.bag_dir = os.path.expanduser(os.environ.get('HIROCHAN_BAG_DIR', default_dir))
         os.makedirs(self.bag_dir, exist_ok=True)
 
         self.srv = self.create_service(SetBool, '/toggle_record', self.handle_toggle)
-        self.get_logger().info('Bag Recorder Service ready at /toggle_record')
+        self.get_logger().info(f'Bag Recorder Service ready at /toggle_record (saving to {self.bag_dir})')
 
     def handle_toggle(self, request, response):
-        if request.data:  # Request to START recording
+        if request.data:
             if self.record_proc is not None and self.record_proc.poll() is None:
                 response.success = True
                 response.message = "Already recording."
@@ -27,14 +28,13 @@ class BagRecorderNode(Node):
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             target_path = os.path.join(self.bag_dir, f"touch_bag_{timestamp}")
 
-            # Record tactile topic in native mcap format
-            cmd = ["ros2", "bag", "record", "/tactile_sensors", "-o", target_path]
+            cmd = ["ros2", "bag", "record", "-s", "mcap", "/tactile_sensors", "-o", target_path]
             self.record_proc = subprocess.Popen(cmd, preexec_fn=os.setsid)
 
             self.get_logger().info(f"Started recording to {target_path}")
             response.success = True
-            response.message = f"Recording started: touch_bag_{timestamp}"
-        else:  # Request to STOP recording
+            response.message = f"Recording started: {target_path}"
+        else:
             if self.record_proc is not None and self.record_proc.poll() is None:
                 os.killpg(os.getpgid(self.record_proc.pid), signal.SIGINT)
                 self.record_proc.wait(timeout=5)
